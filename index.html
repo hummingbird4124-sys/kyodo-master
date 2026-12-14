@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>乗務員WEB仮マスター</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f0f3f7;font-family:sans-serif;color:#243447}
+header{background:#173b5e;color:white;padding:20px;text-align:center}
+h1{font-size:23px;margin:0}
+header p{font-size:13px;margin:8px 0 0}
+main{max-width:1100px;margin:auto;padding:16px}
+.panel{background:white;padding:16px;border-radius:12px;margin-bottom:15px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{text-align:center;background:#edf4fa;border-radius:8px;padding:12px}
+.stat strong{display:block;font-size:26px;color:#173b5e}
+input,select,button{font:inherit;padding:11px;border:1px solid #ccd5df;border-radius:7px}
+input,select{width:100%;background:white;min-width:0}
+button{cursor:pointer;background:#2467a0;color:white;border:0}
+button:disabled{opacity:.5}
+.green{background:#25845b}
+.gray{background:#64748b}
+.red{background:#ad4949}
+.tools{display:grid;gap:10px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-size:13px}
+label input,label select{margin-top:5px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.card{background:white;border-radius:10px;padding:15px;border:1px solid #dce3eb}
+.info{display:flex;gap:14px;align-items:center}
+.photo{width:78px;height:100px;object-fit:cover;background:#e5eaf0;border-radius:6px;flex-shrink:0}
+.name{font-size:20px;font-weight:bold;margin:5px 0}
+.small{font-size:13px;color:#64748b}
+.actions{display:flex;gap:8px;margin-top:14px}
+.actions button{flex:1}
+.hidden{display:none}
+.retired{opacity:.65}
+h2{font-size:18px;margin-top:0}
+.login{max-width:420px;margin:30px auto}
+.login form{display:grid;gap:15px}
+.account{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#message{color:#ad4949;font-size:14px}
+
+#rosterView{background:#e5eaf0;padding:12px;border-radius:10px;overflow:auto}
+.roster-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.roster-toolbar select{width:auto}
+.roster-sheet{page:photoList;width:277mm;height:190mm;background:white;margin:0 auto 12px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(7,minmax(0,1fr));gap:3mm 3mm;color:#111;font-family:Meiryo,sans-serif}
+.roster-person{display:grid;grid-template-columns:21mm minmax(0,1fr);gap:1mm;min-width:0;min-height:0;overflow:hidden}
+.roster-photo{width:21mm;height:24mm;object-fit:cover;background:#e9eef1;display:grid;place-items:center;font-size:8pt}
+.roster-detail{min-width:0;overflow:hidden}
+.roster-kana{text-align:center;font-size:6pt;height:3mm;white-space:nowrap;overflow:hidden}
+.roster-name{text-align:center;font-size:12pt;font-weight:bold;height:6mm;line-height:6mm;white-space:nowrap;overflow:hidden}
+.roster-line{display:flex;align-items:center;gap:1mm;border-bottom:.2mm solid #a5c6d1;height:3.6mm;font-size:7pt;white-space:nowrap;line-height:1;overflow:hidden}
+.roster-label{width:12mm;flex-shrink:0;color:#344b55}
+.roster-category{margin-left:auto;width:12mm;text-align:center;color:white;background:#087eaf;font-size:7pt;padding:.4mm 0;flex-shrink:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.roster-category.contract{background:#e88a2b}.roster-category.part{background:#31865a}.roster-category.hirecar{background:#7661a5}
+.roster-sheet.hidden{display:none}
+@page photoList{size:A4 landscape;margin:10mm}
+@media print{
+ body.roster-print{margin:0;background:white;color:black}
+ body.roster-print header,body.roster-print main> :not(#app),body.roster-print #app> :not(#rosterView),body.roster-print .roster-toolbar{display:none!important}
+ body.roster-print main,body.roster-print #app,body.roster-print #rosterView{display:block!important;width:auto;max-width:none;margin:0;padding:0;background:white;overflow:visible;border-radius:0}
+ body.roster-print .roster-sheet{margin:0;break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid}
+ body.roster-print .roster-sheet:last-child{break-after:auto;page-break-after:auto}
+ body.roster-print .roster-sheet.hidden{display:none!important}
+ body.roster-print .roster-sheet.print-last{break-after:auto;page-break-after:auto}
+}
+
+body{background:#f1f5f9;color:#173047;font-family:system-ui,sans-serif}
+header{background:#164c72;text-align:left;padding:22px max(18px,calc((100% - 1100px)/2))}h1{font-size:25px;margin:7px 0}small{font-size:12px}
+.stats{background:transparent;padding:0;grid-template-columns:2fr 1fr 1fr}.stat{text-align:left;background:transparent;padding:8px}.stat strong{font-size:32px}
+.command-row,.list-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.command-row select,.list-tools select{width:auto}.list-tools{justify-content:space-between}
+#tabs{display:flex;flex-wrap:wrap;gap:6px}#tabs button{background:white;color:#173047;border:1px solid #b8c8d4;font-size:13px}#tabs button.active{background:#176c9c;color:white}
+.cards{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.card{border:1px solid #cbd5df;border-radius:8px;padding:8px;min-width:0}.photo{width:100%;height:auto;aspect-ratio:3/4;background:#e2edf5;border-radius:4px;overflow:hidden;display:grid;place-items:center;font-size:12px}.photo img{width:100%;height:100%;object-fit:contain;min-width:0;min-height:0}.kana{text-align:center;font-size:11px;margin-top:8px;overflow-wrap:anywhere}.name{text-align:center;font-size:19px;font-weight:750;margin:4px 0;overflow-wrap:anywhere}.meta{border-top:1px solid #bad2df;padding-top:7px;display:flex;justify-content:space-between;align-items:center;font-size:12px;gap:3px}.tag{color:white;padding:3px 6px;border-radius:3px;white-space:nowrap}.date{font-size:12px;margin-top:7px}.card .actions{gap:5px;margin-top:9px}.card .actions button{font-size:12px;padding:7px 3px}.hidden{display:none!important}
+@media(max-width:480px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.command-row button{font-size:12px}.stat strong{font-size:26px}}
+.headrow{display:flex;align-items:center;justify-content:space-between;gap:12px}.headrow select{width:auto;max-width:48%;font-size:13px;color:#173047}.summary{display:flex;align-items:center;justify-content:space-between;margin:12px 0}.total{font-size:32px;font-weight:bold}#browseTools{margin-bottom:12px}#browseTools nav{margin:12px 0}#manageBar{margin-top:12px}@media(max-width:480px){.headrow h1{font-size:20px}.headrow select{padding:8px}}
+
+.roster-summary{grid-column:1/-1;align-self:start;font-size:9pt;line-height:1.35;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.roster-summary table{width:100%;border-collapse:separate;border-spacing:1px;table-layout:fixed}
+.roster-summary th,.roster-summary td{border:.2mm solid #a5b5c0;padding:1mm;text-align:center;overflow-wrap:anywhere}
+.roster-summary th{background:#e5edf5;color:#234969;font-weight:normal;border:2px solid white;border-radius:6px}
+.roster-summary td{background:white;color:#111;font-weight:normal;border:0}
+.roster-summary .tenure{display:grid;grid-template-columns:1fr 1fr}
+.roster-summary .tenure table{height:100%}
+
+@page hireList{size:A4 portrait;margin:10mm}
+.hire-sheet{page:hireList;width:190mm;min-height:277mm;background:white;margin:0 auto 12px;padding:0;color:#243447;font-family:Meiryo,sans-serif;display:block}
+.hire-sheet h2{text-align:center;font-size:17pt;font-weight:normal;margin:0 0 2mm;color:#234969}
+.hire-date{text-align:right;font-size:8pt;margin-bottom:2mm}
+.hire-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8pt;line-height:1.25}
+.hire-table th{background:#32659a;color:white;font-weight:normal;padding:2mm .5mm}
+.hire-table td{height:6mm;border-bottom:.2mm solid #cbd5df;text-align:center;padding:.5mm;overflow-wrap:anywhere}
+.hire-table tr:nth-child(even) td{background:#f0f4f8}
+.hire-sheet .roster-summary{margin-top:3mm;font-size:7.5pt}
+.hire-sheet,.hire-sheet *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+@media print{body.roster-print .hire-sheet{margin:0;min-height:0;break-after:page;break-inside:avoid}body.roster-print .hire-sheet:last-child,body.roster-print .hire-sheet.print-last{break-after:auto}body.roster-print .hire-sheet.hidden{display:none!important}}
+
+.roster-summary th{white-space:nowrap;overflow-wrap:normal;padding:1mm .2mm}
+.hire-table td{height:5.6mm}
+@page electionList{size:A4 landscape;margin:10mm}
+.election-sheet{page:electionList;width:277mm;height:190mm;background:white;margin:0 auto 12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:3mm;padding:0;color:#173047}
+.election-card{border:.25mm solid #e0e6ed;border-radius:3mm;background:#fff;padding:1.5mm;display:grid;grid-template-rows:minmax(0,1fr) 5mm 9mm;align-items:center;justify-items:center;min-width:0;min-height:0;overflow:hidden}
+.election-photo{width:100%;height:100%;min-height:0;object-fit:contain;background:#f3f6f8;border-radius:2mm;display:grid;place-items:center;font-size:10pt}
+.election-kana{font-size:9pt;white-space:nowrap;max-width:100%;overflow:hidden;color:#344b55}
+.election-name{font-size:19pt;font-weight:700;white-space:nowrap;line-height:1.2;max-width:100%;overflow:hidden;color:#111}
+@media print{body.roster-print .election-sheet{margin:0;break-after:page;break-inside:avoid}body.roster-print .election-sheet:last-child,body.roster-print .election-sheet.print-last{break-after:auto}body.roster-print .election-sheet.hidden{display:none!important}.election-sheet,.election-sheet *{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header>
+<small>東京協同タクシー 懇親会</small>
+<div class="headrow"><h1>乗務員写真名簿</h1><select id="operation" class="hidden" aria-label="操作メニュー" onchange="operate(this)"><option value="">操作メニュー ▾</option><option value="new">新規乗務員登録</option><option value="edit">登録情報・写真変更</option><option value="status">退職・復職処理</option><option value="print">印刷メニュー</option><option value="refresh">最新情報に更新</option><option value="logout">ログアウト</option></select></div>
+<p>TEST VERSION ／ 架空データ専用</p>
+</header>
+
+<main>
+
+<div id="loginPanel" class="panel login">
+<h2>管理者ログイン</h2>
+<form id="loginForm">
+<label>メールアドレス
+<input id="email" type="email" required autocomplete="username">
+</label>
+<label>パスワード
+<input id="password" type="password" required autocomplete="current-password">
+</label>
+<button class="green" type="submit">ログイン</button>
+</form>
+<p id="message"></p>
+</div>
+
+<div id="app" class="hidden">
+
+<section id="browseTools">
+<div class="summary"><div><small>在籍総数</small><div class="total"><span id="activeCount">0</span> <small>名</small></div></div><small id="accountName" class="hidden"></small><span id="generalCount" hidden></span><span id="retiredCount" hidden></span></div>
+<div id="manageBar" class="panel hidden"><div class="command-row"><strong id="manageTitle"></strong><button class="gray" onclick="home()">名簿に戻る</button><select id="filter" onchange="render()"><option value="在籍">在籍者一覧</option><option value="退職">退職者一覧</option><option value="全員">全員表示</option></select></div></div>
+<input id="search" type="search" placeholder="氏名・ふりがな・社員番号で検索" oninput="render()">
+<nav id="tabs" aria-label="雇用区分"></nav>
+<div class="list-tools"><small id="displayCount"></small><select id="sort" onchange="render()" aria-label="並べ替え"><option value="hire">入社日順</option><option value="number">社員番号順</option><option value="kana">五十音順</option></select></div>
+</section>
+
+<div id="editor" class="panel hidden">
+<h2 id="formTitle">新規乗務員登録</h2>
+<form id="entryForm">
+<div class="fields">
+<label>社員番号<input id="number" required></label>
+<label>氏名<input id="name" required></label>
+<label>フリガナ<input id="kana"></label>
+<label>生年月日<input id="birth" type="date"></label>
+<label>入社日<input id="hire" type="date" required></label>
+<label>性別
+<select id="gender">
+<option>男性</option>
+<option>女性</option>
+</select></label>
+<label>区分
+<select id="category">
+<option>一般</option>
+<option>嘱託</option>
+<option>定時制</option>
+<option>ハイヤー</option>
+</select></label>
+<label>出番数<select id="shifts"><option value="">未設定・対象外</option><option value="12">12出番</option><option value="10">10出番</option><option value="5">5出番</option></select></label>
+<label>退職日<input id="leave" type="date"></label>
+</div>
+
+<p><label>試験用写真
+<input id="photo" type="file" accept="image/*">
+</label></p>
+
+<div class="actions">
+<button type="submit" class="green">保存する</button>
+<button type="button" class="gray" onclick="closeForm()">取消</button>
+</div>
+</form>
+</div>
+
+<section id="printMenu" class="panel hidden"><h2>印刷メニュー</h2><div class="tools"><button onclick="openRoster()">28人写真付き乗務員名簿</button><button onclick="openRoster('hire')">入社日順乗務員一覧</button><button onclick="openRoster('election')">役員選挙資格者一覧（8人）</button><button class="gray" onclick="home()">名簿に戻る</button></div></section>
+<div id="rosterView" class="hidden">
+<div class="roster-toolbar">
+<button class="gray" onclick="showPrintMenu()">印刷メニューに戻る</button>
+<select id="rosterPage" onchange="selectRosterPage()" aria-label="表示ページ"></select>
+<button onclick="printRoster(false)">表示ページを印刷</button>
+<button class="green" onclick="printRoster(true)">全ページ印刷</button>
+<label id="electionMonthLabel" class="hidden">選挙年月 <input id="electionMonth" type="month" onchange="buildElection()" style="width:auto"></label>
+<span id="rosterCount"></span>
+</div><div id="rosterSheets"></div></div>
+<div id="cards" class="cards"></div>
+</div>
+</main>
+
+<script>
+const db=supabase.createClient(
+"https://oakwfyzrjouzzfztwgmf.supabase.co",
+"sb_publishable_IY6E7ijtn4WZ5YaJ2MTZhQ_avF-Lid5"
+);
+
+const $=id=>document.getElementById(id);
+
+let data=[];
+let editing=null;
+let currentPhoto="";
+let busy=false;
+let currentUser=null;
+let loadVersion=0;
+let tab="全員",mode="browse",printKind="photo";
+function home(){mode="browse";closeRoster();closeForm();$("printMenu").classList.add("hidden");$("browseTools").classList.remove("hidden");$("manageBar").classList.add("hidden");$("filter").value="在籍";tab="全員";$("search").value="";render();}
+function showPrintMenu(){home();mode="print";$("browseTools").classList.add("hidden");$("cards").classList.add("hidden");$("printMenu").classList.remove("hidden");}
+function operate(sel){const v=sel.value;sel.value="";if(!currentUser||busy)return;if(v==="logout"){logout();return;}if(v==="refresh"){loadData().then(ok=>{if(ok&&mode==="print"&&!$("rosterView").classList.contains("hidden"))buildRoster();});return;}if(v==="print"){showPrintMenu();return;}home();if(v==="new"){openForm();return;}if(v==="edit"||v==="status"){mode=v;$("manageTitle").textContent=v==="edit"?"変更する乗務員を選択":"退職・復職する乗務員を選択";$("manageBar").classList.remove("hidden");$("filter").value="全員";render();}}
+
+const colors={"一般":"#1479ad","嘱託":"#c46b19","定時制":"#26805a","ハイヤー":"#7661a5"};
+const norm=s=>String(s??"").normalize("NFKC").toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+
+function showLogin(){
+loadVersion++;
+currentUser=null;
+$("operation").classList.add("hidden");home();
+tab="全員";
+$("search").value="";$("filter").value="在籍";
+closeRoster();
+data=[];
+closeForm();
+render();
+$("app").classList.add("hidden");
+$("loginPanel").classList.remove("hidden");
+$("password").value="";
+}
+
+async function showApp(session){
+currentUser=session.user.id;
+$("operation").classList.remove("hidden");home();
+$("loginPanel").classList.add("hidden");
+$("app").classList.remove("hidden");
+$("accountName").textContent=session.user.email;
+await loadData();
+}
+
+$("loginForm").onsubmit=async e=>{
+e.preventDefault();
+const btn=e.currentTarget.querySelector("button");
+btn.disabled=true;
+$("message").textContent="ログイン中...";
+try{
+const {data:result,error}=await db.auth.signInWithPassword({
+email:$("email").value.trim(),
+password:$("password").value
+});
+if(error)throw error;
+$("password").value="";
+$("message").textContent="";
+await showApp(result.session);
+}catch(e){
+$("message").textContent="ログインできませんでした。メールアドレスとパスワードを確認してください。";
+}finally{
+btn.disabled=false;
+}
+};
+
+async function logout(){
+const {error}=await db.auth.signOut();
+if(error){
+alert("ログアウトできませんでした。");
+return;
+}
+showLogin();
+}
+
+async function loadData(){
+if(!currentUser)return false;
+const version=++loadVersion;
+const user=currentUser;
+const {data:rows,error}=await db.from("drivers")
+.select("*")
+.order("hire",{ascending:true});
+
+if(version!==loadVersion||user!==currentUser)return false;
+
+if(error){
+alert("データ取得エラー："+error.message);
+return false;
+}
+
+data=rows||[];
+render();
+if(!$("rosterView").classList.contains("hidden"))buildRoster();
+return true;
+}
+
+function openForm(number=null){
+if(busy)return;
+closeRoster();
+editing=number;
+$("entryForm").reset();
+currentPhoto="";
+$("formTitle").textContent=number===null?
+"新規乗務員登録":"乗務員情報編集";
+
+if(number!==null){
+const p=data.find(v=>v.number===number);
+if(!p)return;
+["number","name","kana","birth","hire","gender","category","leave","shifts"]
+.forEach(k=>$(k).value=p[k]||"");
+currentPhoto=p.photo||"";
+}
+
+$("number").readOnly=number!==null;
+$("editor").classList.remove("hidden");
+$("editor").scrollIntoView({behavior:"smooth"});
+}
+
+function closeForm(){
+$("editor").classList.add("hidden");
+$("entryForm").reset();
+editing=null;
+currentPhoto="";
+}
+
+function readPhoto(file){
+return new Promise((resolve,reject)=>{
+const reader=new FileReader();
+reader.onerror=reject;
+reader.onload=()=>{
+const img=new Image();
+img.onerror=reject;
+img.onload=()=>{
+const c=document.createElement("canvas");
+const scale=Math.min(1,400/Math.max(img.width,img.height));
+c.width=Math.max(1,Math.round(img.width*scale));
+c.height=Math.max(1,Math.round(img.height*scale));
+c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+resolve(c.toDataURL("image/jpeg",0.8));
+};
+img.src=reader.result;
+};
+reader.readAsDataURL(file);
+});
+}
+
+$("entryForm").onsubmit=async e=>{
+e.preventDefault();
+if(busy||!currentUser)return;
+
+const p={};
+["number","name","kana","birth","hire","gender","category","leave","shifts"]
+.forEach(k=>p[k]=$(k).value.trim());
+
+if(!p.number||!p.name||!p.hire){
+alert("社員番号・氏名・入社日を入力してください。");
+return;
+}
+
+if(data.some(v=>v.number===p.number&&v.number!==editing)){
+alert("この社員番号は既に登録されています。");
+return;
+}
+
+const original=editing;
+const user=currentUser;
+const file=$("photo").files[0];
+
+p.shifts=p.shifts?Number(p.shifts):null;
+p.birth=p.birth||null;
+p.leave=p.leave||null;
+p.photo=currentPhoto||"";
+p.updated_at=new Date().toISOString();
+
+busy=true;
+const btn=e.currentTarget.querySelector('button[type="submit"]');
+btn.disabled=true;
+
+try{
+if(file)p.photo=await readPhoto(file);
+if(user!==currentUser)return;
+
+let result;
+
+if(original===null){
+result=await db.from("drivers").insert(p).select("number").single();
+}else{
+result=await db.from("drivers").update(p)
+.eq("number",original).select("number").single();
+}
+
+if(result.error)throw result.error;
+closeForm();
+await loadData();
+
+}catch(e){
+alert("保存できませんでした："+(e.message||"写真読み込みエラー"));
+}finally{
+busy=false;
+btn.disabled=false;
+}
+};
+
+async function changeStatus(number){
+if(busy||!currentUser)return;
+const p=data.find(v=>v.number===number);
+if(!p)return;
+
+let leave=null;
+
+if(p.leave){
+if(!confirm(p.name+" さんを復職させますか？"))return;
+}else{
+const d=new Date();
+const today=d.getFullYear()+"-"+
+String(d.getMonth()+1).padStart(2,"0")+"-"+
+String(d.getDate()).padStart(2,"0");
+
+const date=prompt("退職日を入力してください（YYYY-MM-DD）",today);
+if(!date)return;
+
+if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||
+isNaN(Date.parse(date))||
+new Date(date).toISOString().slice(0,10)!==date){
+alert("正しい日付を入力してください。");
+return;
+}
+leave=date;
+}
+
+busy=true;
+try{
+const {error}=await db.from("drivers").update({
+leave:leave,
+updated_at:new Date().toISOString()
+}).eq("number",number).select("number").single();
+
+if(error)throw error;
+closeForm();
+await loadData();
+}catch(e){
+alert("更新できませんでした："+e.message);
+}finally{
+busy=false;
+}
+}
+
+function element(tag,text,cls){
+const el=document.createElement(tag);
+el.textContent=text||"";
+if(cls)el.className=cls;
+return el;
+}
+
+function render(){
+$("activeCount").textContent=data.filter(p=>!p.leave).length;
+$("generalCount").textContent=data.filter(p=>!p.leave&&p.category==="一般").length;
+$("retiredCount").textContent=data.filter(p=>p.leave).length;
+const q=norm($("search").value.trim()),filter=$("filter").value,cards=$("cards");
+const tabs=$("tabs");tabs.replaceChildren();
+for(const t of ["全員","一般","嘱託","定時制","ハイヤー","新入社員"]){
+ const b=element("button",t,t===tab?"active":"");b.onclick=()=>{tab=t;render()};tabs.append(b);
+}
+const now=new Date(),cutoff=new Date();cutoff.setMonth(cutoff.getMonth()-3);
+const k=$("sort").value;
+const rows=data.filter(p=>norm([p.name,p.kana,p.number].join(" ")).includes(q)&&
+(filter==="全員"||(filter==="在籍"&&!p.leave)||(filter==="退職"&&p.leave))&&
+(tab==="全員"||p.category===tab||(tab==="新入社員"&&!p.leave&&new Date(p.hire)>=cutoff&&new Date(p.hire)<=now)))
+.sort((a,b)=>norm(a[k]).localeCompare(norm(b[k]),"ja",{numeric:true})||String(a.number).localeCompare(String(b.number),"ja",{numeric:true}));
+$("displayCount").textContent=rows.length+" 名を表示";cards.replaceChildren();
+for(const p of rows){
+ const card=element("article","",p.leave?"card retired":"card");
+ const ph=element("div","","photo");
+ if(p.photo&&p.photo.startsWith("data:image/jpeg;base64,")){
+ const img=document.createElement("img");img.src=p.photo;img.alt="";img.onerror=()=>ph.replaceChildren(element("span","写真準備中"));ph.append(img);
+ }else ph.append(element("span","写真準備中"));
+ const meta=element("div","","meta"),tag=element("span",p.category,"tag");tag.style.background=colors[p.category]||"#64748b";
+ meta.append(element("span","No. "+p.number),tag);
+ card.append(ph,element("div",p.kana,"kana"),element("div",p.name,"name"),meta,element("div","入社 "+(p.hire||"").replaceAll("-","/"),"date"));
+ if(p.leave)card.append(element("div","退職 "+p.leave,"date"));
+ const actions=element("div","","actions");
+ const edit=element("button","編集");edit.onclick=()=>openForm(p.number);
+ const status=element("button",p.leave?"復職":"退職",p.leave?"green":"red");status.onclick=()=>changeStatus(p.number);
+ if(mode==="edit"){actions.append(edit);card.append(actions);}if(mode==="status"){actions.append(status);card.append(actions);}cards.append(card);
+}
+if(!rows.length)cards.append(element("p","該当者はいません"));
+}
+
+function wareki(value){
+ if(!value)return "";
+ const d=new Date(value+"T00:00:00Z");
+ if(isNaN(d))return value;
+ return new Intl.DateTimeFormat("ja-JP-u-ca-japanese",{era:"long",year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"}).format(d);
+}
+function rosterLine(label,value,category){
+ const row=element("div","","roster-line");
+ row.append(element("span",label,"roster-label"),element("span",value||""));
+ if(category){
+ const cls=({"嘱託":"contract","定時制":"part","ハイヤー":"hirecar"})[category]||"";
+ row.append(element("span",category==="定時制"?"定時制":category,"roster-category "+cls));
+ }
+ return row;
+}
+function rosterSummary(people){
+ const box=element("div","","roster-summary");
+ const table=element("table","");const row=table.insertRow();
+ const metrics=[["在籍数",people.length],... ["一般","嘱託","定時制","ハイヤー"].map(k=>[k,people.filter(p=>p.category===k).length]),...["男性","女性"].map(k=>[k,people.filter(p=>p.gender===k).length])];
+ for(const [label,n] of metrics){row.append(element("th",label),element("td",String(n)));}
+ box.append(table);
+ const tenure=element("div","","tenure");
+ const now=new Date();const next=now.getFullYear()+(now.getMonth()>=3?1:0);
+ for(const years of [10,20]){
+ const start=`${next-years}-04-01`,end=`${next-years+1}-04-01`;
+ const names=people.filter(p=>p.hire&&p.hire>=start&&p.hire<end).map(p=>p.name);
+ const t=element("table",""),r=t.insertRow();const h=element("th",`来期在籍${years}年`);h.style.width="32%";const n=element("td",names.length+"名");n.style.width="13%";r.append(h,n,element("td",names.join("　")||"該当なし"));tenure.append(t);
+ }
+ box.append(tenure);return box;
+}
+function completedMonths(value,now){
+ if(!value)return null;
+ const [y,m,d]=value.split("-").map(Number);
+ return Math.max(0,(now.getFullYear()-y)*12+now.getMonth()+1-m-(now.getDate()<d?1:0));
+}
+function buildHireList(){
+ const people=data.filter(p=>!p.leave).sort((a,b)=>(a.hire||"").localeCompare(b.hire||"")||String(a.number).localeCompare(String(b.number),"ja",{numeric:true}));
+ const sheets=$("rosterSheets"),select=$("rosterPage"),old=Number(select.value)||0,now=new Date();
+ const today=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+ const per=40,count=Math.max(1,Math.ceil((people.length+4)/per));
+ sheets.replaceChildren();select.replaceChildren();
+ $("rosterCount").textContent=`在籍 ${people.length}名 ／ 全${count}ページ`;
+ for(let i=0;i<count;i++){
+  const sheet=element("div","","hire-sheet"),opt=element("option",`${i+1}ページ`);opt.value=i;select.append(opt);
+  sheet.append(element("h2","在籍一覧（入社順）"),element("div",`${wareki(today)}現在　${i+1} / ${count}`,"hire-date"));
+  const table=element("table","","hire-table"),cg=document.createElement("colgroup");
+  for(const w of [5,8,17,19,6,19,13,6,7]){const col=document.createElement("col");col.style.width=w+"%";cg.append(col);}table.append(cg);
+  const head=table.createTHead().insertRow();for(const label of ["No.","コード","氏名","生年月日","年齢","入社年月日","勤続年数","性別","職種"])head.append(element("th",label));
+  const body=table.createTBody();people.slice(i*per,(i+1)*per).forEach((p,j)=>{
+   const age=completedMonths(p.birth,now),months=completedMonths(p.hire,now),r=body.insertRow();
+   for(const v of [i*per+j+1,p.number,p.name,wareki(p.birth),age===null?"":Math.floor(age/12),wareki(p.hire),months===null?"":`${Math.floor(months/12)}年${months%12}ヶ月`,p.gender,p.category])r.append(element("td",String(v??"")));
+  });sheet.append(table);if(i===count-1)sheet.append(rosterSummary(people));sheets.append(sheet);
+ }
+ select.value=String(Math.min(old,count-1));selectRosterPage();
+}
+function buildElection(){
+ const now=new Date();
+ const monthInput=$("electionMonth");
+ if(!monthInput.value)monthInput.value=`${now.getFullYear()+(now.getMonth()>=3?1:0)}-03`;
+ const [year,month]=monthInput.value.split("-").map(Number);
+ const cutoffDate=new Date(year-1,month-1,0);
+ const cutoff=`${cutoffDate.getFullYear()}-${String(cutoffDate.getMonth()+1).padStart(2,"0")}-${String(cutoffDate.getDate()).padStart(2,"0")}`;
+ const base=data.filter(p=>!p.leave&&p.hire&&p.hire<=cutoff&&["一般","嘱託"].includes(p.category));
+ const unknown=base.filter(p=>p.shifts==null).length;
+ const people=base.filter(p=>Number(p.shifts)===12).sort((a,b)=>a.hire.localeCompare(b.hire)||String(a.number).localeCompare(String(b.number),"ja",{numeric:true}));
+ const sheets=$("rosterSheets"),select=$("rosterPage"),old=Number(select.value)||0;
+ const count=Math.max(1,Math.ceil(people.length/8));sheets.replaceChildren();select.replaceChildren();
+ $("rosterCount").textContent=`対象 ${people.length}名 ／ 全${count}ページ ／ 入社基準 ${cutoff} ／ 出番未設定 ${unknown}名`;
+ for(let i=0;i<count;i++){
+  const sheet=element("div","","election-sheet"),opt=element("option",`${i+1}ページ`);opt.value=i;select.append(opt);
+  if(!people.length)sheet.append(element("p","該当者なし（出番数の登録を確認してください）"));
+  for(const p of people.slice(i*8,(i+1)*8)){
+   const card=element("div","","election-card");let photo;
+   if(p.photo&&p.photo.startsWith("data:image/jpeg;base64,")){photo=document.createElement("img");photo.className="election-photo";photo.src=p.photo;photo.alt="";}else{photo=element("div","写真なし","election-photo");}
+   card.append(photo,element("div",p.kana,"election-kana"),element("div",p.name,"election-name"));sheet.append(card);
+  }sheets.append(sheet);
+ }select.value=String(Math.min(old,count-1));selectRosterPage();
+}
+
+function buildRoster(){
+ $("electionMonthLabel").classList.toggle("hidden",printKind!=="election");
+ if(printKind==="hire"){buildHireList();return;}
+ if(printKind==="election"){buildElection();return;}
+ const people=data.filter(p=>!p.leave).sort((a,b)=>(a.hire||"").localeCompare(b.hire||"")||String(a.number).localeCompare(String(b.number),"ja",{numeric:true}));
+ const sheets=$("rosterSheets"),select=$("rosterPage"),old=Number(select.value)||0;
+ sheets.replaceChildren();select.replaceChildren();
+ const count=Math.max(1,Math.ceil((people.length+4)/28));
+ $("rosterCount").textContent="在籍 "+people.length+"名 ／ 全"+count+"ページ";
+ for(let i=0;i<count;i++){
+ const sheet=element("div","","roster-sheet");
+ const opt=element("option",(i+1)+"ページ");opt.value=i;select.append(opt);
+ people.slice(i*28,(i+1)*28).forEach(p=>{
+ const person=element("div","","roster-person");
+ let photo;
+ if(p.photo&&p.photo.startsWith("data:image/jpeg;base64,")){
+ photo=document.createElement("img");photo.className="roster-photo";photo.src=p.photo;photo.alt="";
+ }else{photo=element("div","写真なし","roster-photo");}
+ const detail=element("div","","roster-detail");
+ detail.append(element("div",p.kana,"roster-kana"),element("div",p.name,"roster-name"),rosterLine("社員番号",p.number,p.category),rosterLine("性 別",p.gender),rosterLine("生年月日",wareki(p.birth)),rosterLine("入 社",wareki(p.hire)));
+ person.append(photo,detail);sheet.append(person);
+ });
+ if(i===count-1)sheet.append(rosterSummary(people));
+ sheets.append(sheet);
+ }
+ select.value=String(Math.min(old,Math.max(0,count-1)));selectRosterPage();
+}
+function selectRosterPage(){
+ const n=Number($("rosterPage").value);
+ Array.from($("rosterSheets").children).forEach((sheet,i)=>sheet.classList.toggle("hidden",i!==n));
+}
+async function openRoster(kind="photo"){
+ if(!currentUser||busy)return;
+ if(!await loadData())return;
+ if(!currentUser)return;
+ printKind=kind;$("rosterPage").replaceChildren();closeForm();$("printMenu").classList.add("hidden");buildRoster();$("cards").classList.add("hidden");$("rosterView").classList.remove("hidden");
+ $("rosterView").scrollIntoView({behavior:"smooth"});
+}
+function closeRoster(){
+ $("rosterView").classList.add("hidden");$("rosterSheets").replaceChildren();$("cards").classList.remove("hidden");document.body.classList.remove("roster-print");
+}
+async function printRoster(all){
+ if(!currentUser||$("rosterView").classList.contains("hidden"))return;
+ const sheets=Array.from($("rosterSheets").children);
+ if(!sheets.length){alert("印刷する在籍者がいません。");return;}
+ if(printKind==="election"&&!$("rosterSheets").querySelector(".election-card")){alert("印刷する資格者がいません。");return;}
+ const selected=Number($("rosterPage").value);
+ sheets.forEach((s,i)=>{s.classList.toggle("hidden",!all&&i!==selected);s.classList.toggle("print-last",!all&&i===selected);});
+ document.body.classList.add("roster-print");
+ try{await Promise.all(Array.from($("rosterSheets").querySelectorAll("img")).map(img=>img.decode().catch(()=>{})));if(currentUser)window.print();}finally{restoreRosterPrint();}
+}
+function restoreRosterPrint(){document.body.classList.remove("roster-print");Array.from($("rosterSheets").children).forEach(s=>s.classList.remove("print-last"));selectRosterPage();}
+window.addEventListener("afterprint",restoreRosterPrint);
+
+async function init(){
+const {data:result,error}=await db.auth.getSession();
+
+if(error){
+showLogin();
+return;
+}
+
+if(result.session){
+await showApp(result.session);
+}else{
+showLogin();
+}
+}
+
+db.auth.onAuthStateChange((event)=>{
+if(event==="SIGNED_OUT")showLogin();
+});
+
+init();
+</script>
+</body>
+</html>
