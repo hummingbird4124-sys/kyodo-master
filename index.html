@@ -106,12 +106,20 @@ header{background:#164c72;text-align:left;padding:22px max(18px,calc((100% - 110
 .election-kana{font-size:9pt;white-space:nowrap;max-width:100%;overflow:hidden;color:#344b55}
 .election-name{font-size:19pt;font-weight:700;white-space:nowrap;line-height:1.2;max-width:100%;overflow:hidden;color:#111}
 @media print{body.roster-print .election-sheet{margin:0;break-after:page;break-inside:avoid}body.roster-print .election-sheet:last-child,body.roster-print .election-sheet.print-last{break-after:auto}body.roster-print .election-sheet.hidden{display:none!important}.election-sheet,.election-sheet *{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+#historyView{background:#e5eaf0;padding:12px;border-radius:10px}
+.history-sheet{max-width:720px;margin:auto;background:white;padding:20px 12px;color:#243447}
+.history-sheet h2{text-align:center;font-size:23px;font-weight:normal;color:#234969;margin:0 0 8px}
+.history-sheet .hire-table{font-size:14px}
+.history-sheet .hire-table td{height:34px}
+.history-sheet .hire-table th{padding:9px 4px}
+.history-meta{text-align:right;font-size:12px;margin:12px 0 8px}
+@media(max-width:480px){.history-sheet{padding:14px 4px}.history-sheet .hire-table{font-size:12px}}
 </style>
 </head>
 <body>
 <header>
 <small>東京協同タクシー 懇親会</small>
-<div class="headrow"><h1>乗務員写真名簿</h1><select id="operation" class="hidden" aria-label="操作メニュー" onchange="operate(this)"><option value="">操作メニュー ▾</option><option value="new">新規乗務員登録</option><option value="edit">登録情報・写真変更</option><option value="status">退職・復職処理</option><option value="print">印刷メニュー</option><option value="refresh">最新情報に更新</option><option value="logout">ログアウト</option></select></div>
+<div class="headrow"><h1>乗務員写真名簿</h1><select id="operation" class="hidden" aria-label="操作メニュー" onchange="operate(this)"><option value="">操作メニュー ▾</option><option value="new">新規乗務員登録</option><option value="edit">登録情報・写真変更</option><option value="status">退職・復職処理</option><option value="print">印刷メニュー</option><option value="history">入退社履歴</option><option value="refresh">最新情報に更新</option><option value="logout">ログアウト</option></select></div>
 <p>WEB VERSION ／ 懇親会データ専用</p>
 </header>
 
@@ -187,6 +195,10 @@ header{background:#164c72;text-align:left;padding:22px max(18px,calc((100% - 110
 <label id="electionMonthLabel" class="hidden">選挙年月 <input id="electionMonth" type="month" onchange="buildElection()" style="width:auto"></label>
 <span id="rosterCount"></span>
 </div><div id="rosterSheets"></div></div>
+<section id="historyView" class="hidden">
+<div class="roster-toolbar"><button class="gray" onclick="home()">名簿に戻る</button><span id="historyCount" aria-live="polite"></span></div>
+<div class="history-sheet"><h2>入退社履歴</h2><div style="text-align:center;font-size:13px">直近3か月間</div><div id="historyDate" class="history-meta"></div><table class="hire-table"><colgroup><col style="width:10%"><col style="width:34%"><col style="width:36%"><col style="width:20%"></colgroup><thead><tr><th>No.</th><th>年月日</th><th>氏名</th><th>区分</th></tr></thead><tbody id="historyRows"></tbody></table></div>
+</section>
 <div id="cards" class="cards"></div>
 </div>
 </main>
@@ -206,9 +218,10 @@ let busy=false;
 let currentUser=null;
 let loadVersion=0;
 let tab="全員",mode="browse",printKind="photo";
-function home(){mode="browse";closeRoster();closeForm();$("printMenu").classList.add("hidden");$("browseTools").classList.remove("hidden");$("manageBar").classList.add("hidden");$("filter").value="在籍";tab="全員";$("search").value="";render();}
+let historyVersion=0;
+function home(){historyVersion++;$("historyView").classList.add("hidden");$("historyRows").replaceChildren();mode="browse";closeRoster();closeForm();$("printMenu").classList.add("hidden");$("browseTools").classList.remove("hidden");$("manageBar").classList.add("hidden");$("filter").value="在籍";tab="全員";$("search").value="";render();}
 function showPrintMenu(){home();mode="print";$("browseTools").classList.add("hidden");$("cards").classList.add("hidden");$("printMenu").classList.remove("hidden");}
-function operate(sel){const v=sel.value;sel.value="";if(!currentUser||busy)return;if(v==="logout"){logout();return;}if(v==="refresh"){loadData().then(ok=>{if(ok&&mode==="print"&&!$("rosterView").classList.contains("hidden"))buildRoster();});return;}if(v==="print"){showPrintMenu();return;}home();if(v==="new"){openForm();return;}if(v==="edit"||v==="status"){mode=v;$("manageTitle").textContent=v==="edit"?"変更する乗務員を選択":"退職・復職する乗務員を選択";$("manageBar").classList.remove("hidden");$("filter").value="全員";render();}}
+function operate(sel){const v=sel.value;sel.value="";if(!currentUser||busy)return;if(v==="logout"){logout();return;}if(v==="history"){openHistory();return;}if(v==="refresh"){if(mode==="history"){loadHistory();return;}loadData().then(ok=>{if(ok&&mode==="print"&&!$("rosterView").classList.contains("hidden"))buildRoster();});return;}if(v==="print"){showPrintMenu();return;}home();if(v==="new"){openForm();return;}if(v==="edit"||v==="status"){mode=v;$("manageTitle").textContent=v==="edit"?"変更する乗務員を選択":"退職・復職する乗務員を選択";$("manageBar").classList.remove("hidden");$("filter").value="全員";render();}}
 
 const colors={"一般":"#1479ad","嘱託":"#c46b19","定時制":"#26805a","ハイヤー":"#7661a5"};
 const norm=s=>String(s??"").normalize("NFKC").toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
@@ -480,6 +493,35 @@ for(const p of rows){
 if(!rows.length)cards.append(element("p","該当者はいません"));
 }
 
+function openHistory(){
+ home();mode="history";
+ $("browseTools").classList.add("hidden");$("cards").classList.add("hidden");
+ $("historyView").classList.remove("hidden");loadHistory();
+}
+async function loadHistory(){
+ if(!currentUser||mode!=="history")return;
+ const version=++historyVersion,user=currentUser;
+ const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const [y,m,d]=today.split("-").map(Number);
+ const cutoff=new Date(Date.UTC(y,m-4,1));
+ const last=new Date(Date.UTC(cutoff.getUTCFullYear(),cutoff.getUTCMonth()+1,0)).getUTCDate();
+ cutoff.setUTCDate(Math.min(d,last));
+ const start=cutoff.toISOString().slice(0,10);
+ $("historyDate").textContent=wareki(today)+"現在";
+ $("historyCount").textContent="読み込み中…";$("historyRows").replaceChildren();
+ try{
+ const rows=[];
+ for(let offset=0;;offset+=500){
+ const {data:batch,error}=await db.from("driver_history").select("id,event_date,name,event_type").gte("event_date",start).lte("event_date",today).order("event_date",{ascending:false}).order("id",{ascending:false}).range(offset,offset+499);
+ if(version!==historyVersion||user!==currentUser||mode!=="history")return;
+ if(error)throw error;
+ rows.push(...(batch||[]));if(!batch||batch.length<500)break;
+ }
+ $("historyCount").textContent=`履歴 ${rows.length}件`;
+ if(!rows.length){const r=$("historyRows").insertRow(),c=element("td","該当する履歴はありません");c.colSpan=4;r.append(c);}
+ rows.forEach((p,i)=>{const r=$("historyRows").insertRow();r.append(element("td",String(i+1)),element("td",wareki(p.event_date)),element("td",p.name));const c=element("td",p.event_type);c.style.color=({"入社":"#2467a0","退社":"#ad4949","復職":"#25845b"})[p.event_type]||"";c.style.fontWeight="bold";r.append(c);});
+ }catch(e){if(version===historyVersion&&user===currentUser&&mode==="history")$("historyCount").textContent="履歴取得エラー："+e.message;}
+}
 function wareki(value){
  if(!value)return "";
  const d=new Date(value+"T00:00:00Z");
