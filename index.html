@@ -519,7 +519,7 @@ async function loadHistory(){
  }
  $("historyCount").textContent=`履歴 ${rows.length}件`;
  if(!rows.length){const r=$("historyRows").insertRow(),c=element("td","該当する履歴はありません");c.colSpan=4;r.append(c);}
- rows.forEach((p,i)=>{const r=$("historyRows").insertRow();r.append(element("td",String(i+1)),element("td",wareki(p.event_date)),element("td",p.name));const c=element("td",p.event_type);c.style.color=({"入社":"#2467a0","退社":"#ad4949","復職":"#25845b"})[p.event_type]||"";c.style.fontWeight="bold";r.append(c);});
+ rows.forEach((p,i)=>{const r=$("historyRows").insertRow();r.append(element("td",String(i+1)),element("td",wareki(p.event_date)),element("td",p.name));const c=element("td",p.event_type);r.append(c);});
  }catch(e){if(version===historyVersion&&user===currentUser&&mode==="history")$("historyCount").textContent="履歴取得エラー："+e.message;}
 }
 function wareki(value){
