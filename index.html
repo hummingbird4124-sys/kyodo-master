@@ -503,8 +503,8 @@ for(const p of rows){
  }else ph.append(element("span","写真準備中"));
  const meta=element("div","","meta"),tag=element("span",p.category,"tag");tag.style.background=colors[p.category]||"#64748b";
  meta.append(element("span","No. "+p.number),tag);
- card.append(ph,element("div",p.kana,"kana"),element("div",p.name,"name"),meta,element("div","入社 "+(p.hire||"").replaceAll("-","/"),"date"));
- if(p.leave)card.append(element("div","退職 "+p.leave,"date"));
+ card.append(ph,element("div",p.kana,"kana"),element("div",p.name,"name"),meta,element("div","入社 "+wareki(p.hire),"date"));
+ if(p.leave)card.append(element("div","退職 "+wareki(p.leave),"date"));
  const actions=element("div","","actions");
  const edit=element("button","編集");edit.onclick=()=>openForm(p.number);
  const status=element("button",p.leave?"復職":"退職",p.leave?"green":"red");status.onclick=()=>changeStatus(p.number);
