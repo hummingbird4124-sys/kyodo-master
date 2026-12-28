@@ -134,6 +134,27 @@ header{background:#164c72;text-align:left;padding:22px max(18px,calc((100% - 110
 .hire-sheet{font-family:'Noto Serif JP','Noto Serif CJK JP','Yu Mincho','游明朝',serif !important}
 
 .hire-sheet h2{font-size:20pt;font-weight:700;line-height:1.15}
+
+/* 在籍入社順（集計付き）：既存の入社日順名簿とは独立 */
+.hire-excel{color:#111;font-family:'Noto Serif JP','Yu Mincho',serif!important}
+.hire-excel h2{color:#111;font-size:20pt;line-height:1.2;margin:0 0 2mm}
+.hire-excel .hire-date{font-size:9pt;margin-bottom:2mm}
+.hire-excel .excel-list{font-size:8.5pt;color:#111;line-height:1.2}
+.hire-excel .excel-list th{background:#e9edf0;color:#111;border:.23mm solid #555;font-weight:700;padding:.8mm .25mm;height:6.5mm;white-space:nowrap}
+.hire-excel .excel-list td{border:.18mm solid #999;height:5.55mm;padding:.35mm .45mm;vertical-align:middle;overflow-wrap:normal}
+.hire-excel .excel-list td:nth-child(3){text-align:left;padding-left:1.3mm;overflow-wrap:anywhere}
+.hire-excel .excel-list tr:nth-child(even) td{background:#f7f7f7}
+.hire-excel .excel-sum{margin-top:4mm;break-inside:avoid;color:#111}
+.hire-excel .excel-sum h3{font-size:11pt;margin:0 0 1.2mm;font-weight:700}
+.hire-excel .excel-sum table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9pt;line-height:1.25}
+.hire-excel .excel-sum th,.hire-excel .excel-sum td{border:.22mm solid #777;padding:1mm;vertical-align:middle;text-align:center;overflow-wrap:anywhere}
+.hire-excel .excel-sum th{background:#e9edf0;font-weight:600}
+.hire-excel .sum-counts td{height:7.5mm;font-weight:700;font-size:12pt}
+.hire-excel .sum-counts th{height:6mm}
+.hire-excel .sum-counts th:last-child,.hire-excel .sum-counts td:last-child{border-left:.45mm solid #555}
+.hire-excel .sum-tenure{margin-top:2mm}
+.hire-excel .sum-tenure td:last-child{text-align:left;padding-left:2mm}
+.hire-excel .sum-check{font-size:8pt;margin:1.5mm 0 0;color:#444}
 </style>
 </head>
 <body>
@@ -205,7 +226,7 @@ header{background:#164c72;text-align:left;padding:22px max(18px,calc((100% - 110
 </form>
 </div>
 
-<section id="printMenu" class="panel hidden"><h2>印刷メニュー</h2><div class="tools"><button onclick="openRoster()">28人写真付き乗務員名簿</button><button onclick="openRoster('hire')">入社日順乗務員一覧</button><button onclick="openRoster('election')">役員選挙資格者一覧（8人）</button><button onclick="openBoard()">掲示用写真カード（9人）</button><button class="document-print" onclick="openMasterForm('lunch')">定期総会 昼食代受領一覧</button><button class="document-print" onclick="openMasterForm('meeting')">定期総会 参加・委任状受付</button><button class="document-print" onclick="openMasterForm('party')">新年会 参加受付</button><button class="document-print" onclick="openMasterForm('vote')">役員選挙 投票資格者一覧</button><button class="document-print" onclick="openMasterForm('health')">インフルエンザ予防接種・がん検診希望受付</button><button class="document-print" onclick="openOfficerSchedule()">役員予定表（3か月）</button><button class="gray" onclick="home()">名簿に戻る</button></div></section>
+<section id="printMenu" class="panel hidden"><h2>印刷メニュー</h2><div class="tools"><button onclick="openRoster()">28人写真付き乗務員名簿</button><button onclick="openRoster('hire')">入社日順乗務員一覧</button><button class="document-print" onclick="openRoster('hireExcel')">在籍入社順（集計付き）</button><button onclick="openRoster('election')">役員選挙資格者一覧（8人）</button><button onclick="openBoard()">掲示用写真カード（9人）</button><button class="document-print" onclick="openMasterForm('lunch')">定期総会 昼食代受領一覧</button><button class="document-print" onclick="openMasterForm('meeting')">定期総会 参加・委任状受付</button><button class="document-print" onclick="openMasterForm('party')">新年会 参加受付</button><button class="document-print" onclick="openMasterForm('vote')">役員選挙 投票資格者一覧</button><button class="document-print" onclick="openMasterForm('health')">インフルエンザ予防接種・がん検診希望受付</button><button class="document-print" onclick="openOfficerSchedule()">役員予定表（3か月）</button><button class="gray" onclick="home()">名簿に戻る</button></div></section>
 <div id="rosterView" class="hidden">
 <div class="roster-toolbar">
 <button class="gray" onclick="showPrintMenu()">印刷メニューに戻る</button>
@@ -597,6 +618,57 @@ function buildHireList(){
  }
  select.value=String(Math.min(old,count-1));selectRosterPage();
 }
+
+function buildExcelHireSummary(people,now){
+ const box=element("section","","excel-sum");
+ box.append(element("h3","在籍集計"));
+ const metrics=[...["一般","嘱託","定時制","ハイヤー"].map(k=>[k,people.filter(p=>p.category===k).length]),...["男性","女性"].map(k=>[k,people.filter(p=>p.gender===k).length]),["合計",people.length]];
+ const table=element("table","","sum-counts"),head=table.createTHead().insertRow(),row=table.createTBody().insertRow();
+ for(const [label,n] of metrics){head.append(element("th",label));row.append(element("td",String(n)+"名"));}
+ box.append(table);
+ const tenure=element("table","","sum-tenure");
+ const cols=document.createElement("colgroup");
+ for(const w of [26,13,61]){const col=document.createElement("col");col.style.width=w+"%";cols.append(col);}tenure.append(cols);
+ const hr=tenure.createTHead().insertRow();for(const label of ["勤続表彰（来期）","対象人数","対象者氏名"])hr.append(element("th",label));
+ const next=now.getFullYear()+(now.getMonth()>=3?1:0),body=tenure.createTBody();
+ for(const years of [10,20]){
+  const start=`${next-years}-04-01`,end=`${next-years+1}-04-01`;
+  const names=people.filter(p=>p.hire&&p.hire>=start&&p.hire<end).map(p=>p.name);
+  const r=body.insertRow();r.append(element("th",`在籍${years}年`),element("td",names.length+"名"),element("td",names.join("　")||"該当なし"));
+ }
+ box.append(tenure);
+ const catMissing=people.length-metrics.slice(0,4).reduce((a,v)=>a+v[1],0),genderMissing=people.length-metrics.slice(4,6).reduce((a,v)=>a+v[1],0);
+ if(catMissing||genderMissing)box.append(element("p",`未分類：職種 ${catMissing}名／性別 ${genderMissing}名`,"sum-check"));
+ return box;
+}
+function buildExcelHireList(){
+ const people=data.filter(p=>!p.leave).sort((a,b)=>(a.hire||"9999-12-31").localeCompare(b.hire||"9999-12-31")||String(a.number).localeCompare(String(b.number),"ja",{numeric:true}));
+ const sheets=$("rosterSheets"),select=$("rosterPage"),old=Number(select.value)||0;
+ const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const [y,m,d]=today.split("-").map(Number),now=new Date(y,m-1,d);
+ // Reserve room for the summary on the final page; never generate an empty last page.
+ const per=40,lastCap=32,count=Math.max(1,Math.ceil((people.length+per-lastCap)/per));
+ sheets.replaceChildren();select.replaceChildren();
+ $("rosterCount").textContent=`在籍 ${people.length}名 ／ 全${count}ページ`;
+ let offset=0;
+ for(let i=0;i<count;i++){
+  const sheet=element("div","","hire-sheet hire-excel"),opt=element("option",`${i+1}ページ`);opt.value=i;select.append(opt);
+  sheet.append(element("h2","在籍一覧（入社順）"),element("div",`${wareki(today)}現在　　${i+1} / ${count}`,"hire-date"));
+  const table=element("table","","hire-table excel-list"),cg=document.createElement("colgroup");
+  for(const w of [5,8,18,18,7,18,12,6,8]){const col=document.createElement("col");col.style.width=w+"%";cg.append(col);}table.append(cg);
+  const head=table.createTHead().insertRow();for(const label of ["No.","コード","氏名","生年月日","年齢","入社年月日","勤続年数","性別","職種"])head.append(element("th",label));
+  const body=table.createTBody();
+  const remaining=people.length-offset, take=i===count-1?remaining:Math.min(per,Math.max(0,remaining-Math.min(12,remaining)));
+  people.slice(offset,offset+take).forEach((p,j)=>{
+   const age=completedMonths(p.birth,now),months=completedMonths(p.hire,now),r=body.insertRow();
+   for(const v of [offset+j+1,p.number,p.name,wareki(p.birth),age===null?"":Math.floor(age/12)+"歳",wareki(p.hire),months===null?"":`${Math.floor(months/12)}年${months%12}ヶ月`,p.gender,p.category])r.append(element("td",String(v??"")));
+  });
+  offset+=take;
+  sheet.append(table);if(i===count-1)sheet.append(buildExcelHireSummary(people,now));sheets.append(sheet);
+ }
+ select.value=String(Math.min(old,count-1));selectRosterPage();
+}
+
 function buildElection(){
  const now=new Date();
  const monthInput=$("electionMonth");
@@ -664,6 +736,7 @@ function buildRoster(){
  $("electionMonthLabel").classList.toggle("hidden",printKind!=="election");
  if(printKind==="board"){buildBoard();return;}
  if(printKind==="hire"){buildHireList();return;}
+ if(printKind==="hireExcel"){buildExcelHireList();return;}
  if(printKind==="election"){buildElection();return;}
  const people=data.filter(p=>!p.leave).sort((a,b)=>(a.hire||"").localeCompare(b.hire||"")||String(a.number).localeCompare(String(b.number),"ja",{numeric:true}));
  const sheets=$("rosterSheets"),select=$("rosterPage"),old=Number(select.value)||0;
