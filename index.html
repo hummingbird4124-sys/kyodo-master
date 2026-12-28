@@ -653,7 +653,8 @@ function buildExcelHireList(){
  let offset=0;
  for(let i=0;i<count;i++){
   const sheet=element("div","","hire-sheet hire-excel"),opt=element("option",`${i+1}ページ`);opt.value=i;select.append(opt);
-  sheet.append(element("h2","在籍一覧（入社順）"),element("div",`${wareki(today)}現在　　${i+1} / ${count}`,"hire-date"));
+  if(i===0)sheet.append(element("h2","在籍一覧（入社順）"));
+  sheet.append(element("div",`${wareki(today)}現在　　${i+1} / ${count}`,"hire-date"));
   const table=element("table","","hire-table excel-list"),cg=document.createElement("colgroup");
   for(const w of [5,8,18,18,7,18,12,6,8]){const col=document.createElement("col");col.style.width=w+"%";cg.append(col);}table.append(cg);
   const head=table.createTHead().insertRow();for(const label of ["No.","コード","氏名","生年月日","年齢","入社年月日","勤続年数","性別","職種"])head.append(element("th",label));
