@@ -226,7 +226,7 @@ header{background:#164c72;text-align:left;padding:22px max(18px,calc((100% - 110
 </form>
 </div>
 
-<section id="printMenu" class="panel hidden"><h2>印刷メニュー</h2><div class="tools"><button onclick="openRoster()">28人写真付き乗務員名簿</button><button onclick="openRoster('hire')">入社日順乗務員一覧</button><button class="document-print" onclick="openRoster('hireExcel')">在籍入社順（集計付き）</button><button onclick="openRoster('election')">役員選挙資格者一覧（8人）</button><button onclick="openBoard()">掲示用写真カード（9人）</button><button class="document-print" onclick="openMasterForm('lunch')">定期総会 昼食代受領一覧</button><button class="document-print" onclick="openMasterForm('meeting')">定期総会 参加・委任状受付</button><button class="document-print" onclick="openMasterForm('party')">新年会 参加受付</button><button class="document-print" onclick="openMasterForm('vote')">役員選挙 投票資格者一覧</button><button class="document-print" onclick="openMasterForm('health')">インフルエンザ予防接種・がん検診希望受付</button><button class="document-print" onclick="openOfficerSchedule()">役員予定表（3か月）</button><button class="gray" onclick="home()">名簿に戻る</button></div></section>
+<section id="printMenu" class="panel hidden"><h2>印刷メニュー</h2><div class="tools"><button onclick="openRoster()">28人写真付き乗務員名簿</button><button onclick="openRoster('hire')">入社日順乗務員一覧</button><button onclick="openRoster('election')">役員選挙資格者一覧（8人）</button><button onclick="openBoard()">掲示用写真カード（9人）</button><button class="document-print" onclick="openRoster('hireExcel')">在籍入社順（集計付き）</button><button class="document-print" onclick="openMasterForm('lunch')">定期総会 昼食代受領一覧</button><button class="document-print" onclick="openMasterForm('meeting')">定期総会 参加・委任状受付</button><button class="document-print" onclick="openMasterForm('party')">新年会 参加受付</button><button class="document-print" onclick="openMasterForm('vote')">役員選挙 投票資格者一覧</button><button class="document-print" onclick="openMasterForm('health')">インフルエンザ予防接種・がん検診希望受付</button><button class="document-print" onclick="openOfficerSchedule()">役員予定表（3か月）</button><button class="gray" onclick="home()">名簿に戻る</button></div></section>
 <div id="rosterView" class="hidden">
 <div class="roster-toolbar">
 <button class="gray" onclick="showPrintMenu()">印刷メニューに戻る</button>
@@ -647,7 +647,7 @@ function buildExcelHireList(){
  const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const [y,m,d]=today.split("-").map(Number),now=new Date(y,m-1,d);
  // Reserve room for the summary on the final page; never generate an empty last page.
- const per=40,lastCap=32,count=Math.max(1,Math.ceil((people.length+per-lastCap)/per));
+ const per=45,lastCap=36,count=Math.max(1,Math.ceil((people.length+per-lastCap)/per));
  sheets.replaceChildren();select.replaceChildren();
  $("rosterCount").textContent=`在籍 ${people.length}名 ／ 全${count}ページ`;
  let offset=0;
