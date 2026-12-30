@@ -762,7 +762,7 @@ function buildRoster(){
  photo=document.createElement("img");photo.className="roster-photo";photo.src=p.photo;photo.alt="";
  }else{photo=element("div","写真なし","roster-photo");}
  const detail=element("div","","roster-detail");
- detail.append(element("div",p.kana,"roster-kana"),element("div",p.name,"roster-name"),rosterLine("社員番号",p.number,p.category),rosterLine("性 別",p.gender),rosterLine("生年月日",wareki(p.birth)),rosterLine("入 社",warekiFull(p.hire)));
+ detail.append(element("div",p.kana,"roster-kana"),element("div",p.name,"roster-name"),rosterLine("社員番号",p.number,p.category),rosterLine("性 別",p.gender),rosterLine("生年月日",warekiFull(p.birth)),rosterLine("入 社",warekiFull(p.hire)));
  person.append(photo,detail);sheet.append(person);
  });
  if(i===count-1)sheet.append(rosterSummary(people));
