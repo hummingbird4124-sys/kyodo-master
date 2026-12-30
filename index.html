@@ -564,10 +564,7 @@ async function loadHistory(){
  }catch(e){if(version===historyVersion&&user===currentUser&&mode==="history")$("historyCount").textContent="履歴取得エラー："+e.message;}
 }
 function wareki(value){
- if(!value)return "";
- const d=new Date(value+"T00:00:00Z");
- if(isNaN(d))return value;
- return new Intl.DateTimeFormat("ja-JP-u-ca-japanese",{era:"long",year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"}).format(d);
+ return warekiFull(value);
 }
 function warekiFull(value){
  if(!value)return "";
