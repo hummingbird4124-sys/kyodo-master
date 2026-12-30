@@ -524,7 +524,7 @@ for(const p of rows){
  }else ph.append(element("span","写真準備中"));
  const meta=element("div","","meta"),tag=element("span",p.category,"tag");tag.style.background=colors[p.category]||"#64748b";
  meta.append(element("span","No. "+p.number),tag);
- card.append(ph,element("div",p.kana,"kana"),element("div",p.name,"name"),meta,element("div","入社 "+wareki(p.hire),"date"));
+ card.append(ph,element("div",p.kana,"kana"),element("div",p.name,"name"),meta,element("div","入社 "+warekiFull(p.hire),"date"));
  if(p.leave)card.append(element("div","退職 "+wareki(p.leave),"date"));
  const actions=element("div","","actions");
  const edit=element("button","編集");edit.onclick=()=>openForm(p.number);
@@ -568,6 +568,14 @@ function wareki(value){
  const d=new Date(value+"T00:00:00Z");
  if(isNaN(d))return value;
  return new Intl.DateTimeFormat("ja-JP-u-ca-japanese",{era:"long",year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"}).format(d);
+}
+function warekiFull(value){
+ if(!value)return "";
+ const d=new Date(value+"T00:00:00Z");
+ if(isNaN(d))return value;
+ const parts=new Intl.DateTimeFormat("ja-JP-u-ca-japanese",{era:"long",year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"}).formatToParts(d);
+ const {era,year,month,day}=Object.fromEntries(parts.map(p=>[p.type,p.value]));
+ return `${era}${year==="元"?"1":year}年${month}月${day}日`;
 }
 function rosterLine(label,value,category){
  const row=element("div","","roster-line");
@@ -754,7 +762,7 @@ function buildRoster(){
  photo=document.createElement("img");photo.className="roster-photo";photo.src=p.photo;photo.alt="";
  }else{photo=element("div","写真なし","roster-photo");}
  const detail=element("div","","roster-detail");
- detail.append(element("div",p.kana,"roster-kana"),element("div",p.name,"roster-name"),rosterLine("社員番号",p.number,p.category),rosterLine("性 別",p.gender),rosterLine("生年月日",wareki(p.birth)),rosterLine("入 社",wareki(p.hire)));
+ detail.append(element("div",p.kana,"roster-kana"),element("div",p.name,"roster-name"),rosterLine("社員番号",p.number,p.category),rosterLine("性 別",p.gender),rosterLine("生年月日",wareki(p.birth)),rosterLine("入 社",warekiFull(p.hire)));
  person.append(photo,detail);sheet.append(person);
  });
  if(i===count-1)sheet.append(rosterSummary(people));
